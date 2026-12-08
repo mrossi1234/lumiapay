@@ -356,6 +356,24 @@
   .preview-value { color: var(--white); font-weight: 600; }
   .preview-value.green { color: var(--green); font-size: 18px; font-weight: 800; }
 
+  /* ── Simulador interativo (taxas reais do sistema LUMIA) ── */
+  #sim-val {
+    width: 96px; background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
+    color: var(--white); font-family: var(--font); font-size: 14px; font-weight: 600;
+    text-align: right; padding: 5px 9px; outline: none; transition: border-color .15s;
+  }
+  #sim-val:focus { border-color: var(--blue-light); }
+  .sim-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 10px; }
+  .sim-chip {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    color: rgba(255,255,255,.6); font-family: var(--font); font-size: 12px; font-weight: 600;
+    padding: 6px 0; border-radius: 9px; cursor: pointer; transition: all .15s;
+    flex: 1 1 0; min-width: 52px; text-align: center;
+  }
+  .sim-chip:hover { border-color: rgba(96,165,250,.45); color: var(--white); }
+  .sim-chip.on { background: linear-gradient(135deg, var(--blue-mid), #2563EB); border-color: transparent; color: var(--white); box-shadow: 0 2px 10px rgba(59,130,246,.3); }
+
   .sec-list {
     display: flex;
     flex-direction: column;
@@ -844,19 +862,37 @@
       <div class="label">Sem surpresas, só clareza</div>
       <h2 class="h2">Você sabe exatamente<br><span class="accent">o que está acontecendo.</span></h2>
       <p class="body">Taxa, valor líquido, prazo — todas as informações na sua tela antes de você decidir. Só confirme se estiver 100% de acordo.</p>
-      <div class="preview-card">
-        <div style="font-size:11px; color:rgba(255,255,255,.4); letter-spacing:.1em; text-transform:uppercase; margin-bottom:16px">Simulação de antecipação</div>
-        <div class="preview-row">
-          <span class="preview-label">Valor bruto da nota</span>
-          <span class="preview-value">R$ 5.000,00</span>
+      <div class="preview-card" id="sim">
+        <div style="font-size:11px; color:rgba(255,255,255,.4); letter-spacing:.1em; text-transform:uppercase; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center">
+          <span>Simulação de antecipação</span>
+          <span style="color:var(--blue-light); text-transform:none; letter-spacing:0; font-weight:600; font-size:11px">simule você mesmo &rarr;</span>
+        </div>
+        <div class="preview-row" style="align-items:center">
+          <span class="preview-label">Valor da nota</span>
+          <span class="preview-value" style="display:inline-flex; align-items:center; gap:5px">R$ <input id="sim-val" type="text" inputmode="decimal" value="5.000,00" aria-label="Valor da nota"></span>
+        </div>
+        <div class="preview-row" style="flex-direction:column; align-items:flex-start; border-bottom:none; padding-bottom:4px">
+          <span class="preview-label">Prazo até o vencimento</span>
+          <div class="sim-chips">
+            <button type="button" class="sim-chip" data-days="30">30 dias</button>
+            <button type="button" class="sim-chip on" data-days="60">60 dias</button>
+            <button type="button" class="sim-chip" data-days="90">90 dias</button>
+            <button type="button" class="sim-chip" data-days="120">120 dias</button>
+            <button type="button" class="sim-chip" data-days="150">150 dias</button>
+            <button type="button" class="sim-chip" data-days="180">180 dias</button>
+          </div>
+        </div>
+        <div class="preview-row" style="border-top:1px solid rgba(255,255,255,.1); padding-top:14px">
+          <span class="preview-label">Taxa de antecipação <span style="color:rgba(255,255,255,.35); font-size:11px">· faixa da Lumia</span></span>
+          <span class="preview-value" id="sim-rate" style="color:#FCA5A5">9%</span>
         </div>
         <div class="preview-row">
-          <span class="preview-label">Prazo original</span>
-          <span class="preview-value">60 dias</span>
+          <span class="preview-label">Desconto</span>
+          <span class="preview-value" id="sim-disc" style="color:#FCA5A5">&minus; R$ 450,00</span>
         </div>
-        <div class="preview-row" style="border-bottom:none; padding-top:16px; margin-top:4px; border-top:1px solid rgba(255,255,255,.1)">
+        <div class="preview-row" style="border-bottom:none; padding-top:14px; border-top:1px solid rgba(255,255,255,.1)">
           <span class="preview-label" style="font-weight:600; color:rgba(255,255,255,.8)">Você recebe hoje</span>
-          <span class="preview-value green">R$ 4.750,00</span>
+          <span class="preview-value green" id="sim-net">R$ 4.550,00</span>
         </div>
       </div>
     </div>
@@ -996,6 +1032,61 @@
   }, {passive:true});
 
   render();
+
+  /* ── Simulador: taxas reais do sistema LUMIA (faixas por prazo até o vencimento) ── */
+  (function(){
+    // discount_rate_tiers definidas pela Lumia (taxa mínima por faixa de dias)
+    var TIERS = [
+      { max: 30,  rate: 5 },
+      { max: 60,  rate: 9 },
+      { max: 90,  rate: 14 },
+      { max: 120, rate: 20 },
+      { max: 150, rate: 27 },
+      { max: 180, rate: 35 }
+    ];
+    var sim = document.getElementById('sim');
+    var valEl = document.getElementById('sim-val');
+    if (!sim || !valEl) return;
+    var chips = [].slice.call(sim.querySelectorAll('.sim-chip'));
+    var rateEl = document.getElementById('sim-rate');
+    var discEl = document.getElementById('sim-disc');
+    var netEl  = document.getElementById('sim-net');
+    var days = 60;
+
+    function brl(n){ return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function parseVal(s){
+      s = String(s).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+      var n = parseFloat(s);
+      return isNaN(n) || n < 0 ? 0 : n;
+    }
+    function rateFor(d){
+      for (var i = 0; i < TIERS.length; i++){ if (d <= TIERS[i].max) return TIERS[i].rate; }
+      return TIERS[TIERS.length - 1].rate;
+    }
+    function calc(){
+      var v = parseVal(valEl.value);
+      var r = rateFor(days);
+      var disc = v * r / 100, net = v - disc;
+      rateEl.textContent = r + '%';
+      discEl.innerHTML = '− R$ ' + brl(disc);
+      netEl.textContent = 'R$ ' + brl(net);
+    }
+    valEl.addEventListener('input', calc);
+    valEl.addEventListener('blur', function(){ valEl.value = brl(parseVal(valEl.value)); calc(); });
+    chips.forEach(function(c){
+      c.addEventListener('click', function(){
+        chips.forEach(function(x){ x.classList.remove('on'); });
+        c.classList.add('on');
+        days = +c.getAttribute('data-days');
+        calc();
+      });
+    });
+    // Impede que teclas (setas/espaço) e swipe dentro do simulador naveguem os slides
+    ['keydown','touchstart','touchend','touchmove'].forEach(function(ev){
+      sim.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive: true });
+    });
+    calc();
+  })();
 </script>
 </body>
 </html>
