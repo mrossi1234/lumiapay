@@ -1088,9 +1088,13 @@
     valEl.addEventListener('blur', function(){ valEl.value = brl(parseVal(valEl.value)); calc(); });
     dueEl.addEventListener('input', calc);
     dueEl.addEventListener('change', calc);
-    // Impede que teclas (setas/espaço) e swipe dentro do simulador naveguem os slides
-    ['keydown','touchstart','touchend','touchmove'].forEach(function(ev){
-      sim.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive: true });
+    // Só os CAMPOS (valor e data) seguram as setas/toques, para digitar e selecionar
+    // sem trocar de slide. O restante do card continua navegando normalmente
+    // (clique, setas e swipe) — senão a pessoa fica presa neste slide.
+    [valEl, dueEl].forEach(function(el){
+      ['keydown','touchstart','touchend','touchmove'].forEach(function(ev){
+        el.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive: true });
+      });
     });
     calc();
   })();
