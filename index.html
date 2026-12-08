@@ -871,10 +871,6 @@
           <span class="preview-value"><input id="sim-due" class="sim-input" type="date" aria-label="Data de vencimento da nota"></span>
         </div>
         <div class="preview-row" style="border-top:1px solid rgba(255,255,255,.1); padding-top:14px">
-          <span class="preview-label">Taxa de antecipação <span id="sim-days" style="color:rgba(255,255,255,.35); font-size:11px">· em 60 dias</span></span>
-          <span class="preview-value" id="sim-rate" style="color:#FCA5A5">9%</span>
-        </div>
-        <div class="preview-row">
           <span class="preview-label">Desconto</span>
           <span class="preview-value" id="sim-disc" style="color:#FCA5A5">&minus; R$ 450,00</span>
         </div>
@@ -1036,8 +1032,6 @@
     var valEl = document.getElementById('sim-val');
     var dueEl = document.getElementById('sim-due');
     if (!sim || !valEl || !dueEl) return;
-    var rateEl = document.getElementById('sim-rate');
-    var daysEl = document.getElementById('sim-days');
     var discEl = document.getElementById('sim-disc');
     var netEl  = document.getElementById('sim-net');
 
@@ -1065,16 +1059,12 @@
       var v = parseVal(valEl.value);
       var d = daysUntil(dueEl.value);
       if (d === null || d <= 0) {
-        rateEl.textContent = '—';
-        daysEl.textContent = '· informe o vencimento';
         discEl.innerHTML = '—';
         netEl.textContent = 'R$ ' + brl(v);
         return;
       }
       var r = rateFor(d);
       var disc = v * r / 100, net = v - disc;
-      rateEl.textContent = r + '%';
-      daysEl.textContent = '· em ' + d + (d === 1 ? ' dia' : ' dias');
       discEl.innerHTML = '− R$ ' + brl(disc);
       netEl.textContent = 'R$ ' + brl(net);
     }
